@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة معلومات التقرير الطبي المحسّنة</title>
+    
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* --- General Styles & Cairo Font --- */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f2f5;
+            color: #495057;
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        /* --- Main Container --- */
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            background: #ffffff;
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0, 86, 179, 0.1 );
+            border: 1px solid #e9ecef;
+        }
+
+        /* --- Headers --- */
+        h1, h2 {
+            text-align: center;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #003366; /* Dark Blue */
+            position: relative;
+        }
+        h1::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background-color: #007bff; /* Bright Blue */
+            margin: 10px auto 0;
+            border-radius: 2px;
+        }
+        h2 {
+            font-size: 1.8rem;
+            color: #0056b3; /* Medium Blue */
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        /* --- Summary & Disclaimer --- */
+        .summary {
+            background-color: #e9f7ff;
+            border-left: 6px solid #007bff;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            border-radius: 8px;
+        }
+        .summary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .patient-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #004085;
+        }
+        .summary p {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+        }
+        .disclaimer {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1rem;
+            color: #856404;
+        }
+
+        /* --- Data Cards Grid --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .card {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #f1f1f1;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 86, 179, 0.1);
+        }
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: #0056b3;
+            font-size: 1.4rem;
+        }
+        .card .value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #212529;
+            margin-bottom: 0.5rem;
+        }
+        .card .range {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 1rem;
+        }
+        .status {
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+        .status.high { background: linear-gradient(45deg, #d32f2f, #f44336); }
+        .status.low { background: linear-gradient(45deg, #f57c00, #ff9800); }
+        .status.normal { background: linear-gradient(45deg, #388e3c, #4caf50); }
+
+        /* --- Chart Container (Resized) --- */
+        .chart-container {
+            margin-top: 3rem;
+            padding: 2rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            position: relative; /* Needed for Chart.js responsiveness */
+            height: 500px; /* Explicit height for the container */
+        }
+
+        /* --- Footer --- */
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+        }
+        .cartouche {
+            display: inline-block;
+            background-color: #8B0000; /* Dark Red */
+            color: #f8f9fa; /* Light Gray */
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>لوحة معلومات التقرير الطبي</h1>
+        <div class="disclaimer">
+            <strong>استشارة الطبيب المختص.
+        </div>
+
+        <div class="summary">
+            <div class="summary-header">
+                <h2>ملخص الحالة</h2>
+                <div class="patient-name">إسم المريض: حسين علي السيد</div>
+            </div>
+            <p>التشخيص المبدئي هو <strong>إصابة كلوية حادة (AKI)</strong>. تظهر النتائج ضعفاً كبيراً في وظائف الكلى (ارتفاع اليوريا والكرياتينين)، مع وجود فقر دم، وارتفاع حمض الدم، واضطراب في الأملاح. الحالة تتطلب متابعة طبية فورية.</p>
+        </div>
+
+        <div class="grid-container" id="results-grid">
+            <!-- Cards will be dynamically inserted here by JavaScript -->
+        </div>
+
+        <div class="chart-container">
+            <canvas id="labResultsChart"></canvas>
+        </div>
+    </div>
+
+    <footer>
+        <div class="cartouche">Programming / Ashraf Ghwil</div>
+    </footer>
+
+    <script>
+        const patientData = [
+            { label: 'Hb (الهيموجلوبين)', value: 9.4, unit: 'g/dL', range: '12-18', status: 'low' },
+            { label: 'TLC (كريات الدم البيضاء)', value: 11.8, unit: 'x10⁹/L', range: '4-11', status: 'high' },
+            { label: 'PLT (الصفائح الدموية)', value: 192, unit: 'x10⁹/L', range: '150-350', status: 'normal' },
+            { label: 'Urea (اليوريا)', value: 172, unit: 'mg/dL', range: '7-20', status: 'high' },
+            { label: 'Creatinine (الكرياتينين)', value: 2.7, unit: 'mg/dL', range: '0.6-1.4', status: 'high' },
+            { label: 'Na (الصوديوم)', value: 127, unit: 'mEq/L', range: '135-145', status: 'low' },
+            { label: 'K (البوتاسيوم)', value: 5.0, unit: 'mEq/L', range: '3.5-5.0', status: 'normal' },
+            { label: 'pH (حموضة الدم)', value: 7.33, unit: '', range: '7.35-7.45', status: 'low' },
+            { label: 'pCO₂ (ثاني أكسيد الكربون)', value: 33, unit: 'mmHg', range: '35-45', status: 'low' },
+            { label: 'HCO₃ (البيكربونات)', value: 17.4, unit: 'mEq/L', range: '22-29', status: 'low' }
+        ];
+
+        // Populate the grid with data cards
+        const grid = document.getElementById('results-grid');
+        patientData.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            const valueParts = item.value.toString().split('.');
+            const integerPart = valueParts[0];
+            const decimalPart = valueParts.length > 1 ? `.${valueParts[1]}` : '';
+
+            card.innerHTML = `
+                <h3>${item.label}</h3>
+                <div class="value">${integerPart}<small style="font-size: 0.5em;">${decimalPart}</small> <small style="font-size: 0.4em; color: #6c757d;">${item.unit}</small></div>
+                <div class="range">المعدل الطبيعي: ${item.range} ${item.unit}</div>
+                <div class="status ${item.status}">${getStatusText(item.status)}</div>
+            `;
+            grid.appendChild(card);
+        });
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'high': return 'مرتفع';
+                case 'low': return 'منخفض';
+                case 'normal': return 'طبيعي';
+                default: return '';
+            }
+        }
+
+        // Prepare data for the chart
+        const chartLabels = patientData.map(d => d.label.split(' ')[0]); // Use only the symbol for chart labels
+        const chartData = patientData.map(d => {
+            const rangeParts = d.range.split('-').map(Number);
+            const lowerBound = rangeParts[0];
+            const upperBound = rangeParts[1];
+            const midpoint = (lowerBound + upperBound) / 2;
+            if (midpoint === 0) return 0;
+            const deviation = ((d.value - midpoint) / midpoint) * 100;
+            return deviation.toFixed(2);
+        });
+
+        // Create the chart
+        const ctx = document.getElementById('labResultsChart').getContext('2d');
+        const labResultsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    label: 'الانحراف عن المعدل الطبيعي (%)',
+                    data: chartData,
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.15)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: patientData.map(d => {
+                        if (d.status === 'high') return '#f44336';
+                        if (d.status === 'low') return '#ff9800';
+                        return '#4caf50';
+                    }),
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 9
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'نسبة الانحراف عن منتصف المعدل الطبيعي لكل تحليل',
+                        font: { size: 18, family: 'Cairo' },
+                        color: '#343a40',
+                        padding: { bottom: 20 }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 14, family: 'Cairo', weight: 'bold' },
+                        bodyFont: { size: 12, family: 'Cairo' },
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            title: function(context) {
+                                const index = context[0].dataIndex;
+                                return patientData[index].label; // Show full label in tooltip
+                            },
+                            label: function(context) {
+                                const index = context.dataIndex;
+                                const data = patientData[index];
+                                return `القيمة المسجلة: ${data.value} ${data.unit}`;
+                            },
+                            afterLabel: function(context) {
+                                return `الانحراف عن الطبيعي: ${context.parsed.y}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'نسبة الانحراف (%)',
+                            font: { size: 14, family: 'Cairo' },
+                            color: '#495057'
+                        },
+                        grid: {
+                            color: '#e9ecef'
+                        },
+                        ticks: {
+                            font: { family: 'Cairo' },
+                            callback: value => value + '%'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: { family: 'Cairo', size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
